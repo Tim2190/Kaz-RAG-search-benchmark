@@ -42,14 +42,16 @@ import torch
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE — switch the runtime to GPU')
 ```
 
-### 2. Hugging Face token (hidden input)
+### 2. Hugging Face token (from Colab secrets)
+
+Store the token as a Colab secret named `HF_TOKEN` (🔑 panel) with *Notebook access* on.
 
 ```python
-from getpass import getpass
 import os
+from google.colab import userdata
 from huggingface_hub import login
 
-os.environ['HF_TOKEN'] = getpass('Hugging Face token (hf_...): ').strip()
+os.environ['HF_TOKEN'] = userdata.get('HF_TOKEN')   # Colab secret name
 login(token=os.environ['HF_TOKEN'], add_to_git_credential=False)
 ```
 
