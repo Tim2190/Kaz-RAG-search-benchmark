@@ -66,6 +66,8 @@ DENSE_MODELS: Dict[str, Tuple[str, str, str]] = {
     # e5-префиксы query:/passage:
     "kazembed-v5":    ("Nurlykhan/kazembed-v5",
                        "query: ", "passage: "),
+    # Saidzoda Kazakh EmbeddingGemma-300M (gated): named prompts query/document
+    "saidzoda-kk":    ("Tohirju/Saidzoda-Kazakh-EmbeddingGemma-300M", "", ""),
     # Jina v3: task-based encoding, no string prefixes
     "jina-v3":        ("jinaai/jina-embeddings-v3", "", ""),
     # Nomic v1.5: string prefixes (e5-style) + trust_remote_code
@@ -95,6 +97,10 @@ DENSE_MODEL_EXTRA: dict = {
     },
     "nomic-v1.5": {
         "trust_remote_code": True,
+    },
+    "saidzoda-kk": {
+        "query_prompt_name": "query",
+        "doc_prompt_name":   "document",
     },
 }
 
@@ -242,6 +248,8 @@ def run_dense(model_key: str, top_k: int = 100) -> Dict:
         query_task=extra.get("query_task"),
         doc_task=extra.get("doc_task"),
         trust_remote_code=extra.get("trust_remote_code", False),
+        query_prompt_name=extra.get("query_prompt_name"),
+        doc_prompt_name=extra.get("doc_prompt_name"),
     )
     index.index(corpus, show_progress=True)
     run_result = index.run(qmap, top_k=top_k)
@@ -426,7 +434,7 @@ def main() -> None:
                             + list(COHERE_MODELS) + ["hybrid-e5",
                              "hybrid-granite-r1", "hybrid-granite-r2-97m",
                              "hybrid-granite-r2-311m", "hybrid-shyngys-e5",
-                             "hybrid-kazembed-v5",
+                             "hybrid-kazembed-v5", "hybrid-saidzoda-kk",
                              "hybrid-jina-v3", "hybrid-nomic-v1.5",
                              "hybrid-bge-m3", "hybrid-qwen3-0.6b",
                              "hybrid-cohere-v4"])

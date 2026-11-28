@@ -33,6 +33,11 @@ class DenseIndex:
         query_task: Optional[str] = None,
         doc_task: Optional[str] = None,
         trust_remote_code: bool = False,
+        # Named prompts stored in the model's sentence-transformers config
+        # (e.g. EmbeddingGemma: "query" / "document"). Passed as prompt_name=
+        # to encode(); when set, the matching string prefix is ignored.
+        query_prompt_name: Optional[str] = None,
+        doc_prompt_name: Optional[str] = None,
     ) -> None:
         self.model_name = model_name
         self._encoder = encoder
@@ -44,6 +49,8 @@ class DenseIndex:
         self.query_task = query_task
         self.doc_task = doc_task
         self.trust_remote_code = trust_remote_code
+        self.query_prompt_name = query_prompt_name
+        self.doc_prompt_name = doc_prompt_name
         self.doc_ids: List[str] = []
         self.matrix: Optional[np.ndarray] = None
 
@@ -85,7 +92,8 @@ class DenseIndex:
         return self._encoder
 
     def _encode(self, texts: Sequence[str], show_progress: bool = False,
-                task: Optional[str] = None) -> np.ndarray:
+                task: Optional[str] = None,
+                prompt_name: Optional[str] = None) -> np.ndarray:
         enc = self._get_encoder()
         if self._uses_task_encoding():
             # AutoModel path (Jina v3): encode() accepts task= and max_length=,
@@ -101,6 +109,8 @@ class DenseIndex:
             kwargs = dict(batch_size=self.batch_size, show_progress_bar=show_progress)
             if task is not None:
                 kwargs["task"] = task
+            if prompt_name is not None:
+                kwargs["prompt_name"] = prompt_name
             emb = enc.encode(list(texts), **kwargs)
         emb = np.asarray(emb, dtype=np.float32)
         # L2-нормировка строк -> косинус = скалярное произведение
@@ -115,6 +125,10 @@ class DenseIndex:
         if self.doc_task is not None:
             texts = [text for _, text in documents]
             self.matrix = self._encode(texts, show_progress=show_progress, task=self.doc_task)
+        elif self.doc_prompt_name is not None:
+            texts = [text for _, text in documents]
+            self.matrix = self._encode(texts, show_progress=show_progress,
+                                       prompt_name=self.doc_prompt_name)
         else:
             texts = [self.doc_prefix + text for _, text in documents]
             self.matrix = self._encode(texts, show_progress=show_progress)
@@ -131,6 +145,8 @@ class DenseIndex:
             raise RuntimeError("Индекс пуст: вызовите index() или set_embeddings().")
         if self.query_task is not None:
             q = self._encode([query], task=self.query_task)[0]
+        elif self.query_prompt_name is not None:
+            q = self._encode([query], prompt_name=self.query_prompt_name)[0]
         else:
             q = self._encode([self.query_prefix + query])[0]
         scores = self.matrix @ q

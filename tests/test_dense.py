@@ -57,6 +57,26 @@ class TestDenseIndex(unittest.TestCase):
         res = idx.search("Алматы", top_k=1)
         self.assertEqual(res[0][0], "d2")
 
+    def test_prompt_name_passed_to_encoder(self):
+        # EmbeddingGemma-style: prompt_name= уходит в encode(), строковые
+        # префиксы к тексту не приклеиваются
+        calls = []
+
+        class Recording(BagOfWordsEncoder):
+            def encode(self, texts, batch_size=64, show_progress_bar=False,
+                       prompt_name=None):
+                calls.append((prompt_name, list(texts)))
+                return super().encode(texts, batch_size, show_progress_bar)
+
+        idx = DenseIndex(encoder=Recording(VOCAB), query_prefix="IGNORED ",
+                         doc_prefix="IGNORED ", query_prompt_name="query",
+                         doc_prompt_name="document").index(self.docs, show_progress=False)
+        res = idx.search("Алматы", top_k=1)
+        self.assertEqual(res[0][0], "d2")
+        self.assertEqual(calls[0][0], "document")
+        self.assertEqual(calls[0][1][0], "Астана Қазақстан астанасы")
+        self.assertEqual(calls[1], ("query", ["Алматы"]))
+
     def test_set_embeddings_roundtrip(self):
         idx = DenseIndex(encoder=self.enc).index(self.docs, show_progress=False)
         ids, mat = idx.doc_ids, idx.matrix

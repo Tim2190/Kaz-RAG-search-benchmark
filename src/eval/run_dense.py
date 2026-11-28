@@ -37,6 +37,9 @@ MODELS = {
     # KazEmbed-V5: тоже дообучен от multilingual-e5-base (KazQAD + диалоги),
     # e5-префиксы query:/passage: (карточка: "requires query: and passage:").
     "kazembed-v5":     ("Nurlykhan/kazembed-v5", "query: ", "passage: "),
+    # Saidzoda Kazakh EmbeddingGemma-300M (gated HF repo, нужен HF_TOKEN с доступом).
+    # Промпты — именованные из конфига модели (query/document), см. MODEL_EXTRA.
+    "saidzoda-kk":     ("Tohirju/Saidzoda-Kazakh-EmbeddingGemma-300M", "", ""),
     # --- Спринт 3: Jina v3 ---
     # Jina использует task= вместо строковых префиксов (LoRA-адаптеры).
     # Префиксы оставлены пустыми — реальные параметры передаются через MODEL_EXTRA.
@@ -64,6 +67,11 @@ MODEL_EXTRA: dict = {
     },
     "nomic-v1.5": {
         "trust_remote_code": True,
+    },
+    # EmbeddingGemma: prompt_name="query" / "document" (как в карточке модели)
+    "saidzoda-kk": {
+        "query_prompt_name": "query",
+        "doc_prompt_name":   "document",
     },
 }
 
@@ -115,7 +123,9 @@ def run(corpus_path: str, queries_path: str, model_key: str,
                        batch_size=batch_size, max_seq_len=max_seq_len,
                        query_task=extra.get("query_task"),
                        doc_task=extra.get("doc_task"),
-                       trust_remote_code=extra.get("trust_remote_code", False))
+                       trust_remote_code=extra.get("trust_remote_code", False),
+                       query_prompt_name=extra.get("query_prompt_name"),
+                       doc_prompt_name=extra.get("doc_prompt_name"))
     doc_ids = [d for d, _ in corpus_pairs]
     cached = _load_emb_cache(emb_cache, doc_ids)
     if cached is not None:
