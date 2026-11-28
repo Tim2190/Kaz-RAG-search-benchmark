@@ -36,7 +36,7 @@ if not os.path.exists('/content/Kaz-RAG-search-benchmark'):
 %cd /content/Kaz-RAG-search-benchmark
 !git fetch -q origin && git checkout -q claude/laughing-ramanujan-LsMa8 && git pull -q
 # EmbeddingGemma (Gemma 3) needs recent sentence-transformers / transformers
-!pip -q install -U "sentence-transformers>=5.0" "transformers>=4.56" numpy
+!pip -q install -U "sentence-transformers>=5.0" "transformers>=4.56"
 
 import torch
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE — switch the runtime to GPU')
